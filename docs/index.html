@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>El Reino de las Sombras · Demo jugable</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%94%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#05070f;color:#e9e4ff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.hud{position:fixed;inset:0;pointer-events:none}
+#hearts{position:absolute;top:14px;left:16px;font-size:26px;letter-spacing:3px;text-shadow:0 2px 6px #000;color:#ff4b6a}
+#frag{position:absolute;top:50px;left:18px;font-size:14px;color:#8fe3ff;text-shadow:0 2px 6px #000}
+#boss{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(520px,60vw);text-align:center;display:none}
+#boss b{font-size:15px;letter-spacing:2px;text-shadow:0 2px 6px #000}
+.bar{height:12px;border:1px solid #8a2b2b;background:#2a0d0d;border-radius:6px;overflow:hidden;margin-top:4px}
+#bossfill{height:100%;width:100%;background:linear-gradient(90deg,#c0392b,#ff6b4a);transition:width .15s}
+#weapon{position:absolute;bottom:14px;left:16px;font-size:13px;color:#cfc8f5;text-shadow:0 2px 6px #000}
+#msg{position:absolute;top:30%;left:50%;transform:translateX(-50%);font-size:clamp(18px,3vw,30px);font-weight:800;text-shadow:0 2px 12px #000;opacity:0;transition:opacity .3s;text-align:center;padding:0 12px}
+#hurt{position:absolute;inset:0;background:radial-gradient(transparent 40%,rgba(200,0,0,.55));opacity:0;transition:opacity .25s}
+.ov{position:fixed;inset:0;background:rgba(5,7,15,.88);display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:5}
+.ov .box{max-width:560px}.ov h1{margin:0 0 6px;font-size:clamp(26px,5vw,42px);letter-spacing:1px}.ov h1 span{color:#f5a300}
+.ov p{color:#b9b2d8;line-height:1.5}.ov table{margin:14px auto;border-collapse:collapse;font-size:14px;text-align:left}.ov td{padding:3px 12px;border-bottom:1px solid #2b2848}
+.btn{font:inherit;font-weight:700;padding:12px 26px;border-radius:10px;border:0;background:#f5a300;color:#14130f;cursor:pointer;margin:6px;text-decoration:none;display:inline-block}
+.btn.g{background:transparent;border:2px solid #f5a300;color:#f5a300}
+#prog{height:8px;background:#221f3a;border-radius:4px;overflow:hidden;margin:16px auto;max-width:320px}#progf{height:100%;width:0;background:#f5a300}
+#touch{display:none}
+.tb{position:fixed;width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,20,40,.55);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;pointer-events:auto;touch-action:none}
+#stick{position:fixed;left:18px;bottom:40px;width:130px;height:130px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(20,20,40,.35);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:45px;top:45px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.5)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div id="hearts"></div><div id="frag"></div>
+  <div id="boss"><b>EL VIGILANTE</b><div class="bar"><div id="bossfill"></div></div></div>
+  <div id="weapon">⚔ Espada · Noche 1: El Bosque del Miedo</div>
+  <div id="msg"></div><div id="hurt"></div>
+</div>
+<div id="touch">
+  <div id="stick"><div id="knob"></div></div>
+  <div class="tb" style="right:20px;bottom:120px" data-a="attack">⚔ Atacar</div>
+  <div class="tb" style="right:96px;bottom:48px" data-a="dodge">Esquivar</div>
+  <div class="tb" style="right:20px;bottom:36px" data-a="parry">Parry</div>
+  <div class="tb" style="right:96px;bottom:128px" data-a="use">Usar</div>
+</div>
+<div id="start" class="ov"><div class="box">
+  <h1>EL REINO DE LAS <span>SOMBRAS</span></h1>
+  <p>Noche 1 · El Bosque del Miedo. Derrota a <b>El Vigilante</b>.</p>
+  <div id="prog"><div id="progf"></div></div>
+  <p id="loadtxt">Cargando modelos…</p>
+  <button id="go" class="btn" style="display:none">▶ Jugar</button>
+  <table>
+    <tr><td>Mover</td><td>W A S D / stick izquierdo</td></tr><tr><td>Cámara</td><td>Ratón / stick derecho</td></tr>
+    <tr><td>Atacar</td><td>Clic o J / X</td></tr><tr><td>Esquivar</td><td>Espacio / A</td></tr>
+    <tr><td>Parry</td><td>Q / B (cuando el jefe se prepara)</td></tr><tr><td>Interactuar</td><td>E / Y</td></tr>
+    <tr><td>Pausa · Sonido</td><td>Esc / Start · M</td></tr>
+  </table>
+  <a class="btn g" href="https://juan113-web.github.io/">← Portafolio</a>
+</div></div>
+<div id="pause" class="ov" style="display:none"><div class="box"><h1>Pausa</h1><button id="resume" class="btn">Continuar</button><button id="restart1" class="btn g">Reiniciar</button><a class="btn g" href="https://juan113-web.github.io/">Portafolio</a></div></div>
+<div id="end" class="ov" style="display:none"><div class="box"><h1 id="endt"></h1><p id="endp"></p><button id="restart2" class="btn">Jugar de nuevo (R)</button><a class="btn g" href="https://juan113-web.github.io/">← Portafolio</a></div></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/addons/"}}</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
